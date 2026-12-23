@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shape Shifter — 22nd Century Gadget</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="gadget-header">
+      <div class="brand">
+        <div class="bell-badge" aria-hidden="true">
+          <span class="bell-slot"></span>
+        </div>
+        <div>
+          <h1>Shape Shifter <span class="tag">22nd Century Gadget</span></h1>
+          <p class="subtitle">Turn on the Shape Shifter Torch, point it at an object to lock on, then type what it should become.</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button id="soundToggleBtn" class="pill-btn" type="button" aria-pressed="true" title="Toggle synthesized gadget sound effects">
+          🔊 Sound: ON
+        </button>
+        <button id="resetStageBtn" class="pill-btn secondary" type="button">
+          ↺ Reset Stage
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-card" aria-label="Shape Shifter Simulation Stage">
+        <div class="stage-hud-top">
+          <div class="status-pill" id="torchStatusPill">
+            <span class="status-dot off" id="torchStatusDot"></span>
+            <span id="torchStatusText">Torch is OFF — Press Power or Spacebar</span>
+          </div>
+          <div class="hint-pill">Move cursor over stage to aim torch • Click or hover to lock</div>
+        </div>
+
+        <div class="stage" id="stage" tabindex="0">
+          <!-- Ambient room background -->
+          <div class="stage-backdrop" aria-hidden="true">
+            <div class="wall-grid"></div>
+            <div class="tatami-floor"></div>
+          </div>
+
+          <!-- Particle & morph beam canvas -->
+          <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+          <!-- Dynamic Torch Beam SVG overlay -->
+          <svg id="beamSvg" class="beam-svg" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="beamGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fff475" stop-opacity="0.72" />
+                <stop offset="45%" stop-color="#5ce1ff" stop-opacity="0.34" />
+                <stop offset="100%" stop-color="#5ce1ff" stop-opacity="0.02" />
+              </linearGradient>
+              <linearGradient id="morphBeamGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ff6b9d" stop-opacity="0.92" />
+                <stop offset="50%" stop-color="#ffe66d" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#5ce1ff" stop-opacity="0.25" />
+              </linearGradient>
+            </defs>
+            <polygon id="torchBeamPoly" class="torch-beam hidden" points="0,0 0,0 0,0" fill="url(#beamGradient)" />
+            <line id="morphCoreLine" class="morph-core hidden" x1="0" y1="0" x2="0" y2="0" />
+          </svg>
+
+          <!-- Stage objects container -->
+          <div id="objectsLayer" class="objects-layer"></div>
+
+          <!-- Aimed Shape Shifter Torch -->
+          <div id="torchAssembly" class="torch-assembly" aria-label="Shape Shifter Torch">
+            <div class="torch-body">
+              <div class="torch-grip">
+                <span class="grip-stripe"></span>
+                <span class="grip-stripe"></span>
+                <span class="grip-stripe"></span>
+              </div>
+              <button id="torchPowerBtn" class="torch-power-btn" type="button" aria-pressed="false" title="Turn Torch ON / OFF (Space)">
+                <span class="power-led"></span>
+                <span class="power-label">OFF</span>
+              </button>
+              <div class="torch-collar"></div>
+              <div class="torch-head">
+                <div class="torch-lens" id="torchLens"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selection & Prompt Overlay -->
+          <div id="promptPanel" class="prompt-panel hidden" role="dialog" aria-live="polite" aria-label="Shape Shift Target Prompt">
+            <div class="prompt-header">
+              <span class="lock-badge">🎯 OBJECT SELECTED</span>
+              <button id="clearSelectionBtn" class="icon-close" type="button" title="Release lock (Esc)">✕</button>
+            </div>
+            <p class="prompt-question" id="promptQuestion">
+              Locked onto <strong id="selectedObjectName">Object</strong>. Which object should it shape-shift into?
+            </p>
+            <form id="morphForm" class="morph-form">
+              <input
+                id="targetInput"
+                type="text"
+                placeholder="Type any object (e.g. Rocket, Cat, Castle, Guitar)..."
+                autocomplete="off"
+                required
+              />
+              <button id="morphSubmitBtn" type="submit" class="morph-btn">✨ Shape Shift!</button>
+            </form>
+            <div class="suggestions-row" id="suggestionsRow" aria-label="Quick target suggestions"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-sidebar">
+        <div class="panel-card">
+          <h2>Gadget Controls</h2>
+          <div class="big-switch-row">
+            <button id="sidebarPowerBtn" class="gadget-switch" type="button" aria-pressed="false">
+              <span class="switch-icon">🔦</span>
+              <span class="switch-text">Turn Torch ON</span>
+            </button>
+          </div>
+          <ol class="steps-list">
+            <li id="step1" class="active">Turn <strong>ON</strong> the Shape Shifter Torch.</li>
+            <li id="step2">Point the glowing beam at any object on the stage to select it.</li>
+            <li id="step3">Type the new object you want it to become and press <strong>Shape Shift!</strong></li>
+          </ol>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head-row">
+            <h2>Object Catalog</h2>
+            <span class="mini-note">Click to aim &amp; lock</span>
+          </div>
+          <div id="stageCatalog" class="stage-catalog"></div>
+        </div>
+
+        <div class="panel-card log-card">
+          <div class="panel-head-row">
+            <h2>Shape-Shift Log</h2>
+            <button id="clearLogBtn" class="text-btn" type="button">Clear</button>
+          </div>
+          <ul id="morphLog" class="morph-log">
+            <li class="empty-log">No transformations yet. Turn on the torch and aim at an object!</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="objects.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
